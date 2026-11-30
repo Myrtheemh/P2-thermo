@@ -1,4 +1,4 @@
-# NB 1: Deeltjesmodel
+# NB 1: Deeltjesmodel!
 
 
 Computer simulaties zijn een belangrijk onderdeel bij natuurkundig onderzoek: wat we niet in het lab kunnen doen, of waar we niet goed aan kunnen meten, kunnen we alsnog bestuderen dankzij simulaties. In deze module leggen we de basis voor natuurkundige computer simulaties en maken we de eerste stappen in ons deeltjes model.
@@ -68,7 +68,8 @@ plt.plot(t,x_2,'b.', markersize=1, label='fietser 2')
 
 plt.show()
 
-
+#Vraag 2
+#De verandering van de waarde van dt veranderd niks aan de afgelegde weg, maar maakt de meting alleen onnauwkeuriger
 ```
 
 Wat op zou kunnen vallen is dat de snelheid in een cel constant gehouden wordt ($x_i = v_i\cdot\Delta t$), terwijl de snelheid tijdens het tijdsinterval $\Delta t$ toeneemt. De oplossing is dus een benadering van de exacte oplossing, maar door deze methode (Euler explicit forward), moeten we wel voorzichtig zijn met de grootte van het tijdsinterval.
@@ -81,7 +82,13 @@ Maak het tijdsinterval $dt$ groter en vergelijk de afgelegde weg in de tien seco
 <!-- Jouw antwoord hier  -->
 
 ```python
-%reset -f  #clears memory as we don't need it further down 
+#Vraag 2
+#De verandering van de waarde van dt veranderd niks aan de afgelegde weg, maar maakt de meting alleen onnauwkeuriger
+```
+
+```python
+%reset -f  
+#clears memory as we don't need it further down 
 ```
 
 ## Naar een deeltjesmodel
@@ -97,6 +104,9 @@ Een *class* is een blauwdruk voor het creëren van objecten (zoals deeltjes, ato
 # Merk op dat de class zelf geen deeltje is! 
 # Een object dat tot een bepaalde class behoort, wordt een instant van die class genoemd. 
 # Je kunt meerdere instants van een class hebben.
+
+import numpy as np
+import matplotlib.pyplot as plt
 
 class ParticleClass:
     def __init__(self, m, v, r, R):
@@ -181,6 +191,10 @@ Voorspel en controleer vervolgens met onderstaande code.
 ```
 
 ```python
+#Ze staan allemaal op verschillende posities op de x-as, want ze hebben allemaal 0 voor de y positie
+```
+
+```python
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -229,7 +243,26 @@ En als je wilt gaan voor een uitdaging:
 ```
 
 ```python
-### YOUR CODE HERE ###
+class NewClass:
+    def __init__(self, m, v, r, R):
+        self.m = m                       
+        self.v = np.array(v, dtype=float)  
+        self.r = np.array(r, dtype=float)  
+        self.R = np.array(R, dtype=float)  
+    def update_position(self,dt):
+        """Werk de positie van het deeltje bij op basis van zijn snelheid en tijdstap dt."""
+        self.r += self.v * dt
+
+particle1 = NewClass(m=1.0, v=[-5.0, 5.0], r=[0.0, 0.0], R=1.0)
+particle2 = NewClass(m=1.0, v=[-5.0, 5.0], r=[0.0, 0.0], R=1.0)
+particle3 = NewClass(m=1.0, v=[-5.0, 5.0], r=[0.0, 0.0], R=1.0)
+particle4 = NewClass(m=1.0, v=[-5.0, 5.0], r=[0.0, 0.0], R=1.0)
+particle5 = NewClass(m=1.0, v=[-5.0, 5.0], r=[0.0, 0.0], R=1.0)
+particle6 = NewClass(m=1.0, v=[-5.0, 5.0], r=[0.0, 0.0], R=1.0)
+particle7 = NewClass(m=1.0, v=[-5.0, 5.0], r=[0.0, 0.0], R=1.0)
+particle8 = NewClass(m=1.0, v=[-5.0, 5.0], r=[0.0, 0.0], R=1.0)
+particle9 = NewClass(m=1.0, v=[-5.0, 5.0], r=[0.0, 0.0], R=1.0)
+particle10 = NewClass(m=1.0, v=[-5.0, 5.0], r=[0.0, 0.0], R=1.0)
 ```
 
 Onze simulaties worden snel “zwaar”. Er moeten veel berekeningen gedaan worden en dat kost nu eenmaal tijd. Nu is het wel zo dat sommige berekeningen meer tijd kosten dan anderen. Om te kijken of een stukje code geoptimaliseerd kan worden, moeten we een timer maken. Dat kan met onderstaande code:
