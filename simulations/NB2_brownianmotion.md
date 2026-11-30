@@ -48,7 +48,8 @@ Als model gaan we uit van een deel van het volume van een fietsband die onder ee
 ```
 
 ```{solution} ex-recap-1
-### YOUR CODE HERE ###
+Zie de eerstvolgende code cel met de aanduiding exercise 1.
+
 ```
 
 De simulatie die we gaan maken bevat maar twee dimensies. We kunnen het oppervlak per deeltje in deze simulatie daarom kiezen als het zojuist berekende $V_\text{molecuul}^{2/3}$.
@@ -86,6 +87,28 @@ Bekijk de waarde van `DT`. Hoe zorgt deze waaarde ervoor dat het onwaarschijnlij
 ```
 
 Onze simulatie modelleert dus een klein systeem zonder rekening te houden met de kracht tussen de luchtmoleculen. Je zult zien dat we toch al behoorlijk wat van de processor vragen om deze berekeningen te doen. Om een meer realistische modelsimulatie te maken is daarom een serieuze uitdaging, die veel wiskunde en programmeerervaring vraagt. Op dit ogenblik wordt dit bijvoorbeeld gevraagd bij een van de eerste opdrachten van het vak 'Computational Physics' van de master Applied Physics. 
+
+```python
+#Exercise 1:
+
+# Constanten en gegevens
+k_B = 1.380649e-23    # Boltzmannconstante [J/K]
+T   = 293             # temperatuur [K] (kamertemperatuur)
+p   = 10e5            # druk: 10 bar = 10 * 10^5 Pa
+
+# Ideale gaswet voor molecuul: p * V = N * k_B * T -> per molecuul: p * V = k_B * T ->  V = k_B * T / p
+V_molecuul = k_B * T / p          # [m^3]
+
+# Ribbe van een kubus met dit volume
+ribbe = V_molecuul**(1/3)         # [m]
+
+print(f"V_molecuul = {V_molecuul:.2e} m^3")
+print(f"ribbe      = {ribbe:.2e} m = {ribbe*1e9:.2f} nm")
+```
+
+```python
+#Exercise 2:
+```
 
 ```python tags=["NB2_init"] editable=true slideshow={"slide_type": ""}
 BOX_SIZE_0 = 10                # Hoogte en lengte startvolume
