@@ -165,7 +165,11 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-    ### YOUR CODE HERE ###
+    for i in range(N):
+        vx = 0 # geen snelheid in de horizontale richting
+        vy = np.random.choice([-1, 1]) * V_0 # hele snelheid verticaal: willekeurig omhoog of omlaag
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2) # willekeurige plek in de box
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=pos, R=RADIUS))
 ```
 
 
@@ -177,10 +181,38 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```python tags=["NB4_numsteps"]
 # Jouw antwoord
 
-#def calculate_num_steps():
-#    return ...
+def calculate_num_steps():
+    """ aantal tijdstappen om 2x de lengte van de box af te leggen """
+    afstand = 2 * BOX_SIZE_0 # twee keer de lengte van het volume
+    stap = V_0 * DT # afstand per tijdstap
+    return int(afstand / stap) # int: aantal stappen moet een geheel getal zijn
 
-### YOUR CODE HERE ###
+N_steps = calculate_num_steps()
+
+particles = []
+create_uniform_particles(particles) # alle deeltjes beginnen verticaal
+
+E_x = np.zeros(N_steps) # kinetische energie in x-richting per tijdstap
+E_y = np.zeros(N_steps) # kinetische energie in y-richting per tijdstap
+
+for i in range(N_steps):
+    take_time_step(particles)
+    E_x[i] = sum(0.5 * p.m * p.v[0]**2 for p in particles) # 1/2 * m * vx^2, opgeteld over alle deeltjes
+    E_y[i] = sum(0.5 * p.m * p.v[1]**2 for p in particles) # 1/2 * m * vy^2, opgeteld over alle deeltjes
+
+tijd = np.arange(N_steps) * DT
+
+plt.figure()
+plt.plot(tijd, E_x, label='$E_{kin,x}$')
+plt.plot(tijd, E_y, label='$E_{kin,y}$')
+plt.plot(tijd, E_x + E_y, 'k--', label='$E_{kin}$ totaal')
+plt.xlabel('tijd')
+plt.ylabel('kinetische energie')
+plt.legend()
+plt.show()
+
+# In de grafiek is te zien dat na ongeveer 2.5 s dat de energie eerlijk verdeeld is: rond 10 in beide richtingen. 
+# Dat is het equipartitiebeginsel: elke richting krijgt gemiddeld evenveel energie.
 ```
 
 <!-- #region tags=[] -->
@@ -199,10 +231,10 @@ Om de snelheidsverdeling van de deeltjes te bepalen kan je gebruik maken van de 
 particles = []
 
 create_uniform_particles(particles)
-for i in range(num_steps):
+for i in range(calculate_num_steps()):
     take_time_step(particles)
 
-speeds = [np.linalg.norm(p.v) for p in particles]
+speeds = [np.linalg.norm(p.v) for p in particles] #np.linalg.norm(p.v) rekent de lengte van die vector uit met Pythagoras van de snelheidsvector.
 
 
 plt.figure()
@@ -237,7 +269,11 @@ for i in range(5000):
     if i % 250 == 0:
         speeds = [np.linalg.norm(p.v) for p in particles]
         partial_counts, bins = np.histogram(speeds, bins=num_bins, density='True', range=[0,3*V_0])
-        tot_counts += partial_counts
+        #Maakt een histogram van die snelheden, maar tekent het niet. Het geeft twee dingen terug:
+        #partial_counts: hoe hoog elk staafje is (10 getallen, want num_bins = 10)
+        #bins: de grenzen van de staafjes.
+        #range=[0, 3*V_0] zorgt dat de staafjes elke keer dezelfde grenzen hebben (van 0 tot 3). Dat is nodig, anders kun je de histogrammen niet bij elkaar optellen.
+        tot_counts += partial_counts #Telt de hoogtes van dit histogram op bij het totaal.
 
 norm_counts = tot_counts / 20
 plt.stairs(norm_counts, bins, fill='True')
@@ -369,8 +405,50 @@ for i in range(5000):
 
 norm_counts = tot_counts / 20
 
-def maxwell2d(v,a):
-### YOUR CODE HERE ###
+from scipy.optimize import curve_fit
+
+def maxwell2d(v, a): #2D Maxwell-snelheidsverdeling (formule 13) met a = m / (kT)
+    return a * v * np.exp(-a * v**2 / 2)
+
+# middens van de bins: gemiddelde van linker- en rechtergrens van elke bin
+bin_centers = (bins[:-1] + bins[1:]) / 2
+
+# fit van de verdeling aan het histogram
+val, cov = curve_fit(maxwell2d, bin_centers, norm_counts, p0=[1])
+a_fit = val[0]
+a_err = np.sqrt(np.diag(cov)) # onzekerheid in a
+
+# temperatuur in simulatie-eenheden: kT = m / a
+m = 1.0
+kT_sim = m / a_fit
+
+# temperatuur in kelvin, met de omrekenfactoren uit het eerste werkblad
+k = 1.380649e-23 # [J/K]
+massa_eenheid = 28 * 1.66054e-27 # 1 massa-eenheid = massa N_2 [kg]
+snelheid_eenheid = 417 # 1 snelheidseenheid [m/s]
+T_kelvin = kT_sim * massa_eenheid * snelheid_eenheid**2 / k #want kT is energie, en de energie-eenheid wordt gegeven door massa_eenheid * snelheid_eenheid**2
+
+print("a =", a_fit, "±", a_err)
+print("kT =", kT_sim, "(simulatie-eenheden)")
+print("T =", T_kelvin, "K")
+
+# histogram en fit samen plotten
+v_plot = np.linspace(0, 3*V_0, 200)
+plt.stairs(norm_counts, bins, fill=True, alpha=0.5, label='simulatie')
+plt.plot(v_plot, maxwell2d(v_plot, a_fit), 'r', label=f'fit: a = {a_fit:.2f}')
+plt.legend()
+plt.show()
+```
+
+```python
+#Exercise 4:
+
+#Alle deeltjes beginnen met snelheid V_0 = 1 en massa m = 1. In 2D geldt kT = < 1/2 * m * v^2 >, dus:
+#kT_verwacht = 1/2 * m * (V_0)^2 = 1/2 * 1 * 1^2 = 0,5 -> a_verwacht = m / kT = 2
+#In kelvin is dat 0,5 * 28 * 1.66054 * 10^(-27) * 417^2 / 1,38 * 10^(-23) = 293 K (kamertemperatuur).
+#Uit de fit vinden we a = 2.002354733111359 ± 0.11825015 en dat komt binnen de onzekerheid overeen met de verwachten a.
+#En de temperatuur die volgt uit de simulatie is T = 292.4523944576778 K.
+#De simulatie geeft dus de temperatuur die hoort bij de gekozen constanten.
 ```
 
 ```{exercise}
@@ -390,5 +468,75 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 ```
 
 ```python tags=["NB4_excellent"]
+m_licht = 1.0
+m_zwaar = 4.0 #4x zo zwaar
+
+def create_two_mass_particles(particles): #helft van de deeltjes m = 1, andere helft m = 4, allemaal verticaal met snelheid V_0
+    particles.clear() #Maakt de lijst eerst leeg, zodat er geen oude deeltjes blijven staan.
+    for i in range(N): #Herhaalt N = 40 keer, één keer per deeltje.
+        if i < N / 2: #Voor de deeltjes 0 tot en met 19 is de massa m_licht
+            m = m_licht
+        else: #Voor de deeltjes 20 tot en met 39, is de massa m_zwaar
+            m = m_zwaar
+        vy = np.random.choice([-1, 1]) * V_0 #De snelheid in de y-richting: willekeurig omhoog (+V_0) of omlaag (−V_0). Net als bij create_uniform_particles.
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2) #Een willekeurige positie in de box
+        particles.append(ParticleClass(m=m, v=[0, vy], r=pos, R=RADIUS)) #Maakt het deeltje en voegt hem toe aan de array
+
+particles = []
+create_two_mass_particles(particles)
+
+snelheid_licht, snelheid_zwaar = [], [] #snelheden per soort
+energie_licht, energie_zwaar = [], [] #kinetische energieën per soort
+E_gem_licht, E_gem_zwaar = [], [] #gemiddelde energie per soort, elke tijdstap (voor de uitbreiding)
+
+for i in range(5000):
+    take_time_step(particles)
+
+    # uitbreiding: gemiddelde kinetische energie per soort bijhouden
+    E_gem_licht.append(np.mean([p.kin_energy for p in particles if p.m == m_licht])) #np.mean() neemt het gemiddelde van die 20 energieën
+    E_gem_zwaar.append(np.mean([p.kin_energy for p in particles if p.m == m_zwaar]))
+
+    if i % 250 == 0 and i > 0: # elke 250 stappen een "foto" (beginsituatie overslaan, want alle deeltjes hebben dan nog precies snelheid van 1)
+        for p in particles:
+            if p.m == m_licht:
+                snelheid_licht.append(np.linalg.norm(p.v)) #de lengte van de snelheidsvector
+                energie_licht.append(p.kin_energy)
+            else:
+                snelheid_zwaar.append(np.linalg.norm(p.v))
+                energie_zwaar.append(p.kin_energy)
+
+#snelheidshistogram in twee kleuren
+plt.figure()
+plt.hist(snelheid_licht, bins=20, range=[0, 3*V_0], density=True, alpha=0.5, color='blue', label='m = 1')
+plt.hist(snelheid_zwaar, bins=20, range=[0, 3*V_0], density=True, alpha=0.5, color='red', label='m = 4')
+plt.xlabel('snelheid')
+plt.ylabel('kansdichtheid')
+plt.legend()
+plt.show()
+
+#histogram van de kinetische energie: valt voor beide massa's over elkaar
+plt.figure()
+plt.hist(energie_licht, bins=20, range=[0, 6], density=True, alpha=0.5, color='blue', label='m = 1')
+plt.hist(energie_zwaar, bins=20, range=[0, 6], density=True, alpha=0.5, color='red', label='m = 4')
+plt.xlabel('kinetische energie')
+plt.ylabel('kansdichtheid')
+plt.legend()
+plt.show()
+
+#uitbreiding: gemiddelde energie per soort in de tijd
+tijd = np.arange(len(E_gem_licht)) * DT
+plt.figure()
+plt.plot(tijd, E_gem_licht, 'b', label='m = 1')
+plt.plot(tijd, E_gem_zwaar, 'r', label='m = 4')
+plt.xlabel('tijd')
+plt.ylabel('gemiddelde kinetische energie per deeltje')
+plt.legend()
+plt.show()
+
+print("gemiddelde snelheid: licht", np.mean(snelheid_licht), " ,zwaar", np.mean(snelheid_zwaar))
+print("gemiddelde energie:  licht", np.mean(energie_licht), " ,zwaar", np.mean(energie_zwaar))
+```
+
+```python
 
 ```
