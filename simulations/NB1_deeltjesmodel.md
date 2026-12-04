@@ -941,6 +941,8 @@ Nu je een beetje weet hoe een numeriek model werkt, hoe je boundaries kunt opgev
 
 ```{solution} ex-deeltjes_10
 Jouw antwoord.
+1. Twee deeltjes botsen als de afstand tussen hun middelpunten kleiner is dan de som van hun stralen:
+$$|\vec r_1 - \vec r_2| < R_1 + R_2 \quad (= 2R \text{ bij gelijke stralen})$$
 ```
 
 ```python tags=["NB1_botsingsvoorwaarde"]
@@ -958,7 +960,9 @@ class ParticleClass:
         self.r += self.v * dt  
 
     def collide_detection(self, other):
-        ### YOUR CODE HERE ###
+        dx = self.r[0] - other.r[0]
+        dy = self.r[1] - other.r[1]
+        rr = self.R + other.R
         return  dx**2+dy**2 < rr**2 
 ```
 
@@ -1009,8 +1013,8 @@ def update(frame):
     dotB.set_data([particleB.r[0]], [particleB.r[1]])
 
     # botsing tussen de deeltjes onderling
-    if particleA.collide_detection(particleB):
-        ### YOUR CODE HERE ###
+    if particleA.collide_detection(particleB): #de collide_detection formule wordt gebruikt om te kijken of de deeltjes botsen (als ze botsen komt er True uit en dan zal de if-statement doorlopen worden)
+        particleA.v, particleB.v = particleB.v.copy(), particleA.v.copy() #als ze botsen wisselen de deeltjes hun snelheden om (dat gebeurt bij een elastische botsing tussen 2 even zware deeltjes). .copy() is nodig om te voorkomen dat beide variabelen naar dezelfde array gaan wijzen.
 
 
     # botsing met de wand
@@ -1089,7 +1093,8 @@ Wat is de beperkende factor in ons script om het aantal botsingen als functie va
 ```
 
 ```{solution} ex-deeltjes-12
-Jouw antwoord
+Jouw antwoord:
+Het aantal botsingen is 3, 31 en 314 bij massaverhoudingen 1, 100 en 10 000: de cijfers van π. De beperkende factor is de tijdstap dt. Bij grote massaverhoudingen volgen de botsingen van het lichte deeltje heel snel op elkaar. Met een te grote dt worden botsingen gemist, dubbel geteld of schiet het deeltje door het andere heen. Een kleinere dt helpt, maar dan zijn er veel meer rekenstappen nodig, waardoor de simulatie erg traag wordt. Daarnaast moet je ook het aantal frames verhogen.
 ```
 
 
@@ -1115,7 +1120,7 @@ class ParticleClass:
 dt = 0.1         # time step
 num_steps = 530  # number of time steps
 m1 = 1.0
-m2 = 1.0
+m2 = 50
 
 particleA = ParticleClass(m=m1, v=[0, 0], r=[-4.0, 0.0],R=0.45)  
 particleB = ParticleClass(m=m2, v=[-1, 0], r=[-2.0, 0.0],R=0.45)  
@@ -1164,16 +1169,16 @@ def update(frame):
         vB_new = vB - 2 * mA / (mA + mB) * np.dot(vB - vA, rB - rA) / (1e-12+np.linalg.norm(rB - rA))**2 * (rB - rA)
         particleA.v = vA_new
         particleB.v = vB_new
-        ### YOUR CODE HERE ###
+        counter += 1
 
 
     # wall collision detection and response
     if particleA.r[0]**2>100: # Check if particle is outside the bounds, np.abs could be used but is slower
         particleA.v[0] = -particleA.v[0]
-        ### YOUR CODE HERE ###
+        counter += 1
     if particleA.r[1]**2>100: 
         particleA.v[1] = -particleA.v[1]
-        ### YOUR CODE HERE ###
+        counter += 1 #je telt alleen de botsingen van A, dus je telt niet de botsingen van B met de muur.
 
     dot.set_data([particleB.r[0]], [particleB.r[1]])
     if particleB.r[0]**2>100: 
@@ -1185,7 +1190,7 @@ def update(frame):
     return dot, counter_text
 
 # Create animation
-ani = FuncAnimation(fig, update, frames=range(200), init_func=init, blit=True, interval=50)
+ani = FuncAnimation(fig, update, frames=range(300), init_func=init, blit=True, interval=50)
 
 # For Jupyter notebook:
 from IPython.display import HTML
@@ -1198,8 +1203,8 @@ Pas de bovenstaande code aan zodat $m_1 = 1$ en $m_2 = 50$. Run de code en geef 
 
 
 ```python tags=["NB1_eindantwoord"]
-#num_botsingen = ...
-### YOUR CODE HERE ###
+num_botsingen = 22
+#dt is klein genoeg en het aantal frames moet verhoogt worden naar 300.
 ```
 
 ```{exercise}
